@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Translator</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { background: #f4f4f4; }
+        .container-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 40px;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.15);
+        }
+        textarea { height: 130px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="container-box">
+        <h2 class="text-center mb-4">🌐 Smart Language Translator</h2>
+
+        <!-- =========================
+             TEXT TRANSLATION
+        ========================== -->
+        <h4>Translate Text</h4>
+        <div class="row">
+            <div class="col-md-6">
+                <label>Source Language</label>
+                <select class="form-select" id="srcLang"></select>
+            </div>
+            <div class="col-md-6">
+                <label>Target Language</label>
+                <select class="form-select" id="destLang"></select>
+            </div>
+        </div>
+        <br>
+        <textarea class="form-control" id="inputText" placeholder="Enter text to translate..."></textarea>
+        <br>
+        <button class="btn btn-primary w-100" onclick="translateText()">Translate Text</button>
+        <br><br>
+        <label class="fw-bold">Translated Output:</label>
+        <textarea class="form-control" id="outputText" readonly></textarea>
+        <hr>
+
+        <!-- =========================
+             FILE TRANSLATION
+        ========================== -->
+        <h4>Translate File (TXT / PDF / DOCX)</h4>
+        <div class="row">
+            <div class="col-md-6">
+                <label>Source Language</label>
+                <select class="form-select" id="srcFileLang"></select>
+            </div>
+            <div class="col-md-6">
+                <label>Target Language</label>
+                <select class="form-select" id="destFileLang"></select>
+            </div>
+        </div>
+        <br>
+        <input type="file" id="fileInput" class="form-control">
+        <br>
+        <button class="btn btn-success w-100" onclick="translateFile()">Translate File</button>
+        <br><br>
+        <div id="fileDownload"></div>
+    </div>
+</div>
+
+<script>
+    // List of 100+ languages (ISO code: Language Name)
+    const languages = {
+        "af":"Afrikaans","sq":"Albanian","am":"Amharic","ar":"Arabic","hy":"Armenian",
+        "az":"Azerbaijani","eu":"Basque","be":"Belarusian","bn":"Bengali","bs":"Bosnian",
+        "bg":"Bulgarian","ca":"Catalan","ceb":"Cebuano","ny":"Chichewa","zh-cn":"Chinese (Simplified)",
+        "zh-tw":"Chinese (Traditional)","co":"Corsican","hr":"Croatian","cs":"Czech","da":"Danish",
+        "nl":"Dutch","en":"English","eo":"Esperanto","et":"Estonian","tl":"Filipino","fi":"Finnish",
+        "fr":"French","fy":"Frisian","gl":"Galician","ka":"Georgian","de":"German","el":"Greek",
+        "gu":"Gujarati","ht":"Haitian Creole","ha":"Hausa","haw":"Hawaiian","iw":"Hebrew","hi":"Hindi",
+        "hmn":"Hmong","hu":"Hungarian","is":"Icelandic","ig":"Igbo","id":"Indonesian","ga":"Irish",
+        "it":"Italian","ja":"Japanese","jw":"Javanese","kn":"Kannada","kk":"Kazakh","km":"Khmer",
+        "ko":"Korean","ku":"Kurdish (Kurmanji)","ky":"Kyrgyz","lo":"Lao","la":"Latin","lv":"Latvian",
+        "lt":"Lithuanian","lb":"Luxembourgish","mk":"Macedonian","mg":"Malagasy","ms":"Malay",
+        "ml":"Malayalam","mt":"Maltese","mi":"Maori","mr":"Marathi","mn":"Mongolian","my":"Myanmar (Burmese)",
+        "ne":"Nepali","no":"Norwegian","ps":"Pashto","fa":"Persian","pl":"Polish","pt":"Portuguese",
+        "pa":"Punjabi","ro":"Romanian","ru":"Russian","sm":"Samoan","gd":"Scots Gaelic","sr":"Serbian",
+        "st":"Sesotho","sn":"Shona","sd":"Sindhi","si":"Sinhala","sk":"Slovak","sl":"Slovenian",
+        "so":"Somali","es":"Spanish","su":"Sundanese","sw":"Swahili","sv":"Swedish","tg":"Tajik",
+        "ta":"Tamil","te":"Telugu","th":"Thai","tr":"Turkish","uk":"Ukrainian","ur":"Urdu",
+        "uz":"Uzbek","vi":"Vietnamese","cy":"Welsh","xh":"Xhosa","yi":"Yiddish","yo":"Yoruba",
+        "zu":"Zulu","auto":"Detect Language"
+    };
+
+    // Populate language dropdowns
+    const srcLang = document.getElementById("srcLang");
+    const destLang = document.getElementById("destLang");
+    const srcFileLang = document.getElementById("srcFileLang");
+    const destFileLang = document.getElementById("destFileLang");
+
+    for (const [code, name] of Object.entries(languages)) {
+        const option1 = new Option(name, code);
+        const option2 = new Option(name, code);
+        const option3 = new Option(name, code);
+        const option4 = new Option(name, code);
+        srcLang.add(option1);
+        destLang.add(option2);
+        srcFileLang.add(option3);
+        destFileLang.add(option4);
+    }
+
+    function translateText() {
+        let text = document.getElementById("inputText").value;
+        let src = srcLang.value;
+        let dest = destLang.value;
+
+        fetch("/translate_text", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, src, dest })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) alert("Error: " + data.error);
+            else document.getElementById("outputText").value = data.translation;
+        });
+    }
+
+    function translateFile() {
+        let file = document.getElementById("fileInput").files[0];
+        let src = srcFileLang.value;
+        let dest = destFileLang.value;
+
+        if (!file) return alert("Please select a file.");
+
+        let formData = new FormData();
+        formData.append("file", file);
+        formData.append("src", src);
+        formData.append("dest", dest);
+
+        fetch("/translate_file", { method: "POST", body: formData })
+            .then(res => {
+                if (!res.ok) throw new Error("Translation failed");
+                return res.blob();
+            })
+            .then(blob => {
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = "translated_" + file.name;
+                link.click();
+            })
+            .catch(err => alert("Error: " + err));
+    }
+</script>
+</body>
+</html>
