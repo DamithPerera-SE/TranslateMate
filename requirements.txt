@@ -1,0 +1,7 @@
+Flask
+flask-cors
+Werkzeug
+python-docx
+PyPDF2
+fpdf
+deep-translator
